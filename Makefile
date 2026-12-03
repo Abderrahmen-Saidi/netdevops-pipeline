@@ -16,6 +16,6 @@ test-unit:
 	.venv/bin/pytest -v tests/unit
 
 test-lab:
-	sudo .venv/bin/pytest -v tests/lab
+	sudo env PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -v tests/lab
 
 test: test-unit test-lab
