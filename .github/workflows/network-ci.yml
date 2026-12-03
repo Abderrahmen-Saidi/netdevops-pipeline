@@ -13,19 +13,21 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v4
 
-      - name: Install Containerlab
-        run: bash -c "$(curl -sL https://get.containerlab.dev)"
-
       - name: Set up Python environment
         run: |
           python3 -m venv .venv
           .venv/bin/pip install -r requirements.txt
+
+      - name: Validate network data
+        run: make validate
 
       - name: Generated files must match network.yml
         run: |
           .venv/bin/python scripts/generate.py
           git diff --exit-code
 
+      - name: Install Containerlab
+        run: bash -c "$(curl -sL https://get.containerlab.dev)"
 
       - name: Deploy the digital twin
         run: make up

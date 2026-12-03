@@ -9,5 +9,8 @@ down:
 test:
 	sudo .venv/bin/pytest -v
 
-generate:
+generate: validate
 	.venv/bin/python scripts/generate.py
+
+validate:
+	.venv/bin/python scripts/validate.py
