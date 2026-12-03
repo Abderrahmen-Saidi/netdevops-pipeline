@@ -1,0 +1,39 @@
+name: network-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-digital-twin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Containerlab
+        run: bash -c "$(curl -sL https://get.containerlab.dev)"
+
+      - name: Set up Python environment
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Deploy the digital twin
+        run: make up
+
+      - name: Run the tests
+        run: make test
+
+      - name: Debug info (only if something failed)
+        if: failure()
+        run: |
+          sudo docker ps -a
+          sudo docker exec clab-multisite-r1 vtysh -c "show ip ospf neighbor" || true
+          sudo docker exec clab-multisite-r1 vtysh -c "show ip route" || true
+
+      - name: Tear down the lab
+        if: always()
+        run: make down
