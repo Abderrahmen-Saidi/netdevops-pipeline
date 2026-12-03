@@ -21,6 +21,9 @@ jobs:
       - name: Validate network data
         run: make validate
 
+      - name: Unit tests (no lab needed)
+        run: make test-unit
+
       - name: Generated files must match network.yml
         run: |
           .venv/bin/python scripts/generate.py
@@ -32,8 +35,8 @@ jobs:
       - name: Deploy the digital twin
         run: make up
 
-      - name: Run the tests
-        run: make test
+      - name: Run the lab tests
+        run: make test-lab
 
       - name: Debug info (only if something failed)
         if: failure()

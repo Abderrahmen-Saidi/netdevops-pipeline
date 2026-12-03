@@ -1,13 +1,11 @@
 import pytest
-from helpers import wait_until, ospf_neighbor_full, has_ospf_route
+from helpers import wait_until, ospf_neighbor_full, has_ospf_route, wan_adjacencies, expected_routes
 
 
 def lab_converged():
     return (
-        ospf_neighbor_full("r1", "2.2.2.2")
-        and ospf_neighbor_full("r2", "1.1.1.1")
-        and has_ospf_route("r1", "10.2.2.0/24", "10.0.0.2")
-        and has_ospf_route("r2", "10.1.1.0/24", "10.0.0.1")
+        all(ospf_neighbor_full(r, nid) for r, nid, _ in wan_adjacencies())
+        and all(has_ospf_route(r, p, nh) for r, p, nh in expected_routes())
     )
 
 
