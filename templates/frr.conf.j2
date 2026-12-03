@@ -1,0 +1,19 @@
+frr defaults traditional
+hostname {{ name }}
+log stdout
+service integrated-vtysh-config
+!
+{% for iface in wan %}
+interface {{ iface }}
+ ip ospf network point-to-point
+!
+{% endfor %}
+router ospf
+ ospf router-id {{ router_id }}
+{% for iface in lan %}
+ passive-interface {{ iface }}
+{% endfor %}
+{% for net in networks %}
+ network {{ net }} area 0
+{% endfor %}
+!

@@ -1,0 +1,31 @@
+name: {{ lab_name }}
+
+topology:
+  nodes:
+{% for r in routers %}
+    {{ r.name }}:
+      kind: linux
+      image: {{ images.router }}
+      binds:
+        - ../configs/daemons:/etc/frr/daemons
+        - ../configs/vtysh.conf:/etc/frr/vtysh.conf
+        - ../configs/{{ r.name }}/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+{% for i in r.interfaces %}
+        - ip addr add {{ i.ip }} dev {{ i.name }}
+{% endfor %}
+{% endfor %}
+{% for h in hosts %}
+    {{ h.name }}:
+      kind: linux
+      image: {{ images.host }}
+      exec:
+        - ip addr add {{ h.ip }} dev {{ h.iface }}
+        - ip route replace default via {{ h.gateway }} dev {{ h.iface }}
+{% endfor %}
+
+  links:
+{% for a, b in links %}
+    - endpoints: ["{{ a }}", "{{ b }}"]
+{% endfor %}

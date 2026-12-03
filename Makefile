@@ -8,3 +8,6 @@ down:
 
 test:
 	sudo .venv/bin/pytest -v
+
+generate:
+	.venv/bin/python scripts/generate.py

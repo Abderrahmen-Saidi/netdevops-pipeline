@@ -21,6 +21,12 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install -r requirements.txt
 
+      - name: Generated files must match network.yml
+        run: |
+          .venv/bin/python scripts/generate.py
+          git diff --exit-code
+
+
       - name: Deploy the digital twin
         run: make up
 
