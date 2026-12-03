@@ -75,17 +75,28 @@ def _split(endpoint):
     return node, iface
 
 
-def wan_adjacencies():
-    """[(router, neighbor_router_id, neighbor_ip)]: one entry per end of each router-to-router link."""
+def wan_links():
+    """One dict per router-to-router link, describing both ends."""
     routers = NETWORK["routers"]
-    result = []
+    out = []
     for a, b in NETWORK["links"]:
         (ra, ia), (rb, ib) = _split(a), _split(b)
         if ra in routers and rb in routers:
-            ip_a = routers[ra]["interfaces"][ia]["ip"].split("/")[0]
-            ip_b = routers[rb]["interfaces"][ib]["ip"].split("/")[0]
-            result.append((ra, routers[rb]["router_id"], ip_b))
-            result.append((rb, routers[ra]["router_id"], ip_a))
+            out.append({
+                "a": ra, "a_if": ia, "a_id": routers[ra]["router_id"],
+                "a_ip": routers[ra]["interfaces"][ia]["ip"].split("/")[0],
+                "b": rb, "b_if": ib, "b_id": routers[rb]["router_id"],
+                "b_ip": routers[rb]["interfaces"][ib]["ip"].split("/")[0],
+            })
+    return out
+
+
+def wan_adjacencies():
+    """[(router, neighbor_router_id, neighbor_ip)]: one entry per end of each router-to-router link."""
+    result = []
+    for link in wan_links():
+        result.append((link["a"], link["b_id"], link["b_ip"]))
+        result.append((link["b"], link["a_id"], link["a_ip"]))
     return result
 
 
@@ -119,3 +130,15 @@ def host_pairs():
     """[(source_host, destination_host, destination_ip)] for every ordered pair of hosts."""
     ips = {name: h["ip"].split("/")[0] for name, h in NETWORK["hosts"].items()}
     return [(s, d, ip) for s in ips for d, ip in ips.items() if s != d]
+
+
+def all_hosts_reach_each_other():
+    return all(ping(s, ip) for s, _, ip in host_pairs())
+
+
+def lab_converged():
+    """Every adjacency is Full and every remote LAN has been learned."""
+    return (
+        all(ospf_neighbor_full(r, nid) for r, nid, _ in wan_adjacencies())
+        and all(has_ospf_route(r, p, nh) for r, p, nh in expected_routes())
+    )

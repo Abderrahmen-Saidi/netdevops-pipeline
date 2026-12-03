@@ -1,30 +1,46 @@
 import pytest
-from helpers import run, wait_until, ping, ospf_neighbor_full, has_ospf_route
+from helpers import (
+    run, wait_until, ospf_neighbor_full, has_ospf_route,
+    all_hosts_reach_each_other, lab_converged,
+    wan_links, lan_prefixes, neighbor_ips,
+)
 
-
-@pytest.fixture
-def restore_wan():
-    """Safety net: even if the test fails halfway, always bring the link back up."""
-    yield
-    run("r1", "ip", "link", "set", "eth2", "up")
-    wait_until(lambda: ospf_neighbor_full("r1", "2.2.2.2"), timeout=90)
+LINKS = wan_links()
 
 
 @pytest.mark.destructive
-def test_wan_failure_and_recovery(restore_wan):
-    # 1. Break the WAN link
-    run("r1", "ip", "link", "set", "eth2", "down")
+@pytest.mark.parametrize("link", LINKS, ids=[f"{l['a']}-{l['b']}" for l in LINKS])
+def test_single_link_failure_reroutes_and_recovers(link):
+    a, b = link["a"], link["b"]
+    b_lans = lan_prefixes()[b]
+    other_nexthops = neighbor_ips(a) - {link["b_ip"]}
 
-    # 2. The failure must be detected: the route disappears, traffic stops
-    assert wait_until(lambda: not has_ospf_route("r1", "10.2.2.0/24", "10.0.0.2"), timeout=60), \
-        "route to Site B still present after link failure"
-    assert wait_until(lambda: not ping("pc1", "10.2.2.10"), timeout=30), \
-        "pc1 can still reach pc2 although the WAN is down"
+    try:
+        # 1. Break the link
+        run(a, "ip", "link", "set", link["a_if"], "down")
 
-    # 3. Repair the link
-    run("r1", "ip", "link", "set", "eth2", "up")
+        # 2. The failure must be detected
+        assert wait_until(lambda: not ospf_neighbor_full(a, link["b_id"]), timeout=60), \
+            f"{a} still sees {b} as a Full neighbor after the link went down"
 
-    # 4. Everything must recover automatically
-    assert wait_until(lambda: ospf_neighbor_full("r1", "2.2.2.2"), timeout=90), "adjacency did not recover"
-    assert wait_until(lambda: has_ospf_route("r1", "10.2.2.0/24", "10.0.0.2"), timeout=60), "route did not return"
-    assert wait_until(lambda: ping("pc1", "10.2.2.10"), timeout=30), "connectivity did not recover"
+        # 3. Traffic must be rerouted through the other neighbor
+        for prefix in b_lans:
+            assert wait_until(lambda p=prefix: has_ospf_route(a, p, other_nexthops), timeout=60), \
+                f"{a} did not learn an alternate route to {prefix}"
+            assert not has_ospf_route(a, prefix, {link["b_ip"]}), \
+                f"{a} still routes {prefix} through the failed link"
+        assert wait_until(all_hosts_reach_each_other, timeout=75), \
+            "some hosts lost connectivity: the failure was not absorbed by the ring"
+    finally:
+        # Always repair the link and let the lab settle, even if an assertion failed
+        run(a, "ip", "link", "set", link["a_if"], "up")
+        wait_until(lab_converged, timeout=90)
+
+    # 4. Recovery: the direct path must return
+    assert wait_until(lambda: ospf_neighbor_full(a, link["b_id"]), timeout=90), \
+        "adjacency did not recover"
+    for prefix in b_lans:
+        assert wait_until(lambda p=prefix: has_ospf_route(a, p, {link["b_ip"]}), timeout=60), \
+            f"direct route to {prefix} did not return"
+    assert wait_until(all_hosts_reach_each_other, timeout=60), \
+        "connectivity did not fully recover"

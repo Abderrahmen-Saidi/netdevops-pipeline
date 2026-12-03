@@ -9,18 +9,30 @@ routers:
     router_id: 1.1.1.1
     interfaces:
       eth1: {ip: 10.1.1.1/24, role: lan}
-      eth2: {ip: 10.0.0.1/30, role: wan}
+      eth2: {ip: 10.0.0.1/30, role: wan}   # to r2
+      eth3: {ip: 10.0.0.5/30, role: wan}   # to r3
   r2:
     router_id: 2.2.2.2
     interfaces:
       eth1: {ip: 10.2.2.1/24, role: lan}
-      eth2: {ip: 10.0.0.2/30, role: wan}
+      eth2: {ip: 10.0.0.2/30, role: wan}   # to r1
+      eth3: {ip: 10.0.0.9/30, role: wan}   # to r3
+  r3:
+    router_id: 3.3.3.3
+    interfaces:
+      eth1: {ip: 10.3.3.1/24, role: lan}
+      eth2: {ip: 10.0.0.6/30, role: wan}   # to r1
+      eth3: {ip: 10.0.0.10/30, role: wan}  # to r2
 
 hosts:
   pc1: {iface: eth1, ip: 10.1.1.10/24, gateway: 10.1.1.1}
   pc2: {iface: eth1, ip: 10.2.2.10/24, gateway: 10.2.2.1}
+  pc3: {iface: eth1, ip: 10.3.3.10/24, gateway: 10.3.3.1}
 
 links:
   - ["pc1:eth1", "r1:eth1"]
   - ["r1:eth2", "r2:eth2"]
   - ["r2:eth1", "pc2:eth1"]
+  - ["r1:eth3", "r3:eth2"]
+  - ["r2:eth3", "r3:eth3"]
+  - ["r3:eth1", "pc3:eth1"]

@@ -1,12 +1,5 @@
 import pytest
-from helpers import wait_until, ospf_neighbor_full, has_ospf_route, wan_adjacencies, expected_routes
-
-
-def lab_converged():
-    return (
-        all(ospf_neighbor_full(r, nid) for r, nid, _ in wan_adjacencies())
-        and all(has_ospf_route(r, p, nh) for r, p, nh in expected_routes())
-    )
+from helpers import wait_until, lab_converged
 
 
 @pytest.fixture(scope="session", autouse=True)
