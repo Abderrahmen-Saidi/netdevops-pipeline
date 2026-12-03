@@ -10,6 +10,7 @@ def restore_wan():
     wait_until(lambda: ospf_neighbor_full("r1", "2.2.2.2"), timeout=90)
 
 
+@pytest.mark.destructive
 def test_wan_failure_and_recovery(restore_wan):
     # 1. Break the WAN link
     run("r1", "ip", "link", "set", "eth2", "down")

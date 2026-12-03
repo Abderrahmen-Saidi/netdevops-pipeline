@@ -15,3 +15,8 @@ def lab_converged():
 def lab_ready():
     if not wait_until(lab_converged, timeout=120):
         pytest.exit("Lab did not converge in 120s. Is it deployed? Try: make up", returncode=2)
+
+
+def pytest_collection_modifyitems(items):
+    # Stable sort: tests marked "destructive" move to the end, others keep their order
+    items.sort(key=lambda item: item.get_closest_marker("destructive") is not None)
