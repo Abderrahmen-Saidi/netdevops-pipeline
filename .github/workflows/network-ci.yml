@@ -27,7 +27,8 @@ jobs:
       - name: Generated files must match network.yml
         run: |
           .venv/bin/python scripts/generate.py
-          git diff --exit-code
+          git status --porcelain
+          test -z "$(git status --porcelain)" || { echo "Generated files are out of date: run 'make generate' and commit the result"; git diff; exit 1; }
 
       - name: Install Containerlab
         run: bash -c "$(curl -sL https://get.containerlab.dev)"
@@ -42,8 +43,11 @@ jobs:
         if: failure()
         run: |
           sudo docker ps -a
-          sudo docker exec clab-multisite-r1 vtysh -c "show ip ospf neighbor" || true
-          sudo docker exec clab-multisite-r1 vtysh -c "show ip route" || true
+          for c in $(sudo docker ps --format '{{.Names}}' | grep '^clab-multisite-r'); do
+            echo "=== $c ==="
+            sudo docker exec "$c" vtysh -c "show ip ospf neighbor" || true
+            sudo docker exec "$c" vtysh -c "show ip route" || true
+          done
 
       - name: Tear down the lab
         if: always()
