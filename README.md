@@ -54,6 +54,7 @@ The same chain runs in GitHub Actions on every push to `main` and every pull req
 | Unit tests | Each validator rule is proven with a deliberately broken network |
 | OSPF | Every adjacency reaches `Full`; every router installs a route to every remote LAN through an OSPF neighbor |
 | Connectivity | Every host can ping every other host |
+| Addressing | Every router interface carries the address declared in `network.yml` (applied by FRR from the generated config) |
 | Failover | For each WAN link: break it, prove traffic reroutes through the other path and all hosts stay reachable, restore it, prove the direct path returns |
 
 Lab tests wait for convergence by polling (not fixed sleeps), and destructive tests run last and always restore the link, even when an assertion fails.

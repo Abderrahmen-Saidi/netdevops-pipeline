@@ -12,9 +12,6 @@ topology:
         - ../configs/{{ r.name }}/frr.conf:/etc/frr/frr.conf
       exec:
         - sysctl -w net.ipv4.ip_forward=1
-{% for i in r.interfaces %}
-        - ip addr add {{ i.ip }} dev {{ i.name }}
-{% endfor %}
 {% endfor %}
 {% for h in hosts %}
     {{ h.name }}:

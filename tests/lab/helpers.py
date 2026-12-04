@@ -142,3 +142,18 @@ def lab_converged():
         all(ospf_neighbor_full(r, nid) for r, nid, _ in wan_adjacencies())
         and all(has_ospf_route(r, p, nh) for r, p, nh in expected_routes())
     )
+
+
+def router_interfaces():
+    """[(router, interface, 'ip/prefix')] for every router interface in network.yml."""
+    return [
+        (r, ifname, props["ip"])
+        for r, spec in NETWORK["routers"].items()
+        for ifname, props in spec["interfaces"].items()
+    ]
+
+
+def has_address(node, ifname, ip_cidr):
+    """True if the router's interface really carries this address."""
+    out = run(node, "ip", "-4", "addr", "show", "dev", ifname)
+    return out.returncode == 0 and f"inet {ip_cidr}" in out.stdout

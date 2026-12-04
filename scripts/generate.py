@@ -16,7 +16,7 @@ def build_router(name, spec):
         if role not in ("lan", "wan"):
             raise ValueError(f"{name}:{ifname} has invalid role '{role}' (use lan or wan)")
         ip = ipaddress.ip_interface(props["ip"])
-        interfaces.append({"name": ifname, "ip": props["ip"]})
+        interfaces.append({"name": ifname, "ip": props["ip"], "role": role})
         networks.append(str(ip.network))      # 10.1.1.1/24 -> 10.1.1.0/24
         (lan if role == "lan" else wan).append(ifname)
     return {
