@@ -61,6 +61,7 @@ Lab tests wait for convergence by polling (not fixed sleeps), and destructive te
 ## Quick start
 
 Requirements: Linux (developed on Ubuntu in a VMware VM), Docker, [Containerlab](https://containerlab.dev), Python 3, make.
+Containerlab and Docker need root, so the `make` targets that touch the lab use `sudo` and may ask for your password.
 
 ```bash
 git clone https://github.com/Abderrahmen-Saidi/netdevops-pipeline.git
@@ -110,7 +111,7 @@ tests/lab/                   tests against the running lab
 
 - IPv4 and single-area OSPF only.
 - Failure detection relies on link-down events. A silent failure would take up to the OSPF dead interval (40 s) to detect; BFD would fix that.
-- Planned: security policy between sites with tests that prove forbidden traffic is blocked, Batfish static analysis before deployment, a graph-connectivity check in the validator, automatic rollback, and proposing changes through pull requests (for example from my [FortiGate AI agent](https://github.com/Abderrahmen-Saidi/FortiGate-AI-Agent)).
+- Planned: security policy between sites with tests that prove forbidden traffic is blocked, static analysis of configurations before deployment (for example with Batfish), a graph-connectivity check in the validator, automatic rollback, and proposing changes through pull requests (for example from my [FortiGate AI agent](https://github.com/Abderrahmen-Saidi/FortiGate-AI-Agent)).
 
 ## Related projects
 
@@ -118,4 +119,4 @@ tests/lab/                   tests against the running lab
 - [eve-ng_ansible_network-automation](https://github.com/Abderrahmen-Saidi/eve-ng_ansible_network-automation): Ansible automation for routers and switches
 - [FortiGate-AI-Agent](https://github.com/Abderrahmen-Saidi/FortiGate-AI-Agent): natural-language firewall management with a deterministic safety layer
 
-Tested with Containerlab 0.83.0 and FRRouting 8.4.1.
+Developed and tested locally with Containerlab 0.83.0 and FRRouting 8.4.1. The CI pipeline installs the latest Containerlab release on every run, so it also acts as an early warning for upstream changes.
